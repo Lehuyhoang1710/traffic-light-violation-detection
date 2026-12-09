@@ -1,44 +1,54 @@
-# Real-Time Traffic Light Violation Detection & ALPR System
+<div align="center">
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)
-![YOLOv11](https://img.shields.io/badge/Ultralytics-YOLOv11-00FFFF?logo=yolo&logoColor=black)
-![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-5C3EE8?logo=opencv&logoColor=white)
-![EasyOCR](https://img.shields.io/badge/OCR-EasyOCR-green)
+# 🚦 Real-Time Traffic Light Violation Detection & ALPR System
 
-An end-to-end Intelligent Transportation System (ITS) pipeline for **real-time red-light violation detection**, **multi-object vehicle tracking**, and **Automated License Plate Recognition (ALPR)** tailored for Vietnamese urban traffic intersections.
+**An End-to-End Intelligent Transportation System (ITS) for Multi-Vehicle Tracking, Red-Light Enforcement, and Vietnamese License Plate Recognition**
 
-![Violation Detection Demo](assets/demo_violation.jpg)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![YOLOv11](https://img.shields.io/badge/Ultralytics-YOLOv11n-00FFFF?style=for-the-badge&logo=yolo&logoColor=black)](https://github.com/ultralytics/ultralytics)
+[![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)](https://opencv.org/)
+[![EasyOCR](https://img.shields.io/badge/ALPR-YOLO%20%2B%20EasyOCR-2EA44F?style=for-the-badge)](https://github.com/JaidedAI/EasyOCR)
 
----
+[Architecture](#-system-architecture) •
+[Key Innovations](#-key-engineering-innovations) •
+[Visual Demo](#-visual-output-showcase) •
+[Configuration](#-configuration--evidence-schema) •
+[Quickstart](#-quickstart)
 
-## 🎯 Key Engineering Features
-
-* **Multi-Class Detection & Persistent Tracking (`YOLOv11`):** Simultaneously detects and tracks 5 traffic classes (`car`, `motorbike`, `green`, `red`, `yellow`) with real-time ID persistence across frames.
-* **Interactive Polygon ROI & Stop-Line Calibration (`src/roi_selector.py`):** Provides an OpenCV mouse-callback GUI to define custom polygon zones (`VEHICLE_DETECT_ROI`, `RED_LIGHT_DETECT_ROI`) and a 2-point stop line (`STOP_LINE_COORDS`), serializing coordinates cleanly into `configs/roi_config.json`.
-* **Temporal Light-State Smoothing:** Prevents false-positive violation triggers caused by single-frame flicker or occlusion by requiring a sliding-window consensus (`>= 3` positive detections out of the last `5` frames) before activating red-light enforcement.
-* **Automated Violation Evidence Capture & ALPR (`src/violation_with_alpr.py`):**
-  * Triggers violation alerts only when a tracked vehicle's centroid enters the detection polygon and crosses `Y_STOP_LINE` beyond a configurable pixel margin during an active red light.
-  * Automatically saves both a padded vehicle crop and an annotated full-frame evidence snapshot, then runs a secondary license plate detector + `EasyOCR` pipeline to extract Vietnamese plate numbers.
-* **Class-Balanced Data Augmentation (`src/dataset_augmentation.py`):** Addresses class imbalance on small traffic light classes (`green`, `red`, `yellow`) using bounding-box-aware geometric transformations (horizontal flip, affine rotation, brightness/contrast jitter) and Non-Local Means denoising.
+</div>
 
 ---
 
-## 📂 Repository Structure
+## 📖 Overview
 
-```text
-traffic-light-violation-detection/
-├── assets/
-│   └── demo_violation.jpg            # Sample red-light violation detection output
-├── configs/
-│   └── roi_config.json               # Calibrated polygon ROIs & stop-line coordinates
-├── src/
-│   ├── violation_detector.py         # Core red-light violation tracking & evidence capture
-│   ├── violation_with_alpr.py        # Extended pipeline with license plate detection & EasyOCR
-│   ├── roi_selector.py               # Interactive OpenCV tool for drawing ROIs & stop lines
-│   ├── dataset_augmentation.py       # Bbox-preserving augmentation for rare traffic-light classes
-│   └── video_preprocessor.py         # Letterbox resizing (640x640) & video denoising utility
-├── weights/
-│   └── best_n.pt                     # Fine-tuned YOLOv11n model weights (vehicles & signals)
-├── .gitignore
-├── requirements.txt
-└── README.md
+Urban intersections in Vietnam present unique computer vision challenges: high-density mixed traffic (cars and motorbikes), small distant traffic signals prone to frame flicker, and diverse camera perspectives. 
+
+This repository implements a modular, real-time **Red-Light Violation Detection & Automated License Plate Recognition (ALPR)** pipeline powered by a fine-tuned **YOLOv11n** detector (`5.4 MB`), polygon-based spatial filtering, temporal signal debouncing, and a two-stage license plate OCR engine.
+
+---
+
+## 🏗️ System Architecture
+
+The end-to-end inference pipeline transforms raw intersection video feeds into timestamped violation evidence and decoded plate numbers:
+
+```mermaid
+flowchart TD
+    A[🎥 Raw Intersection Video Feed] --> B[Frame Standardization<br/>640×640 Letterbox + Denoising]
+    B --> C[YOLOv11n Multi-Object Detector & Tracker<br/>Classes: car, motorbike, green, red, yellow]
+    
+    C --> D{Traffic Light ROI<br/>Polygon Filter}
+    C --> E{Vehicle ROI<br/>Polygon Filter}
+    
+    D --> F[Temporal Sliding-Window Smoothing<br/>Consensus ≥ 3 / 5 Frames]
+    F -- "RED_LIGHT_ACTIVE = True" --> G[Spatial Violation Trigger<br/>Centroid Y < Y_stop - 20px]
+    E --> G
+    
+    G -- "New Violation ID" --> H[📸 Automated Evidence Capture<br/>Full-Frame Snapshot + 50px Padded Crop]
+    H --> I[🔍 Two-Stage ALPR Engine<br/>Plate Localization + EasyOCR]
+    I --> J[(🗂️ Violation Logs & Plate Output)]
+
+    style A fill:#1e293b,stroke:#38bdf8,color:#fff
+    style C fill:#0f172a,stroke:#00ffff,color:#fff
+    style F fill:#450a0a,stroke:#ef4444,color:#fff
+    style G fill:#450a0a,stroke:#f97316,color:#fff
+    style I fill:#064e3b,stroke:#10b981,color:#fff
