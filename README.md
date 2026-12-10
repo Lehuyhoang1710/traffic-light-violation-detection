@@ -72,7 +72,7 @@ flowchart TD
 
 | Real-Time Red-Light Violation Detection | 100-Epoch Training & Validation Curves |
 | :---: | :---: |
-| ![Red-Light Violation Detection](assets/demo_violation.jpg) | ![Training Curves](assets/training_curves.png) |
+| ![Red-Light Violation Detection](assets/demo_violation.jpg) | ![Training Curves](assets/training_curves.jpg) |
 | **Scene Overlay:** Active `RED` signal (`09s` countdown) inside the cyan light ROI, magenta `VEHICLE_ROI` polygon, cyan `Vach Dung` (stop line), and tracked violator (`ID:1 - motorbike`) crossing during red phase. | **Training Stability:** Smooth convergence across `box_loss`, `cls_loss`, and `dfl_loss` over 100 epochs, reaching **97.5% mAP@0.5** and **95.1% Recall** without overfitting. |
 
 ---
